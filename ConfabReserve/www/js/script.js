@@ -116,24 +116,44 @@ function renderAdminReservations() {
       year: 'numeric'
     });
 
+  // Keep the selected filter valid if its room has been removed.
+  if (
+    state.adminFilter !== 'All' &&
+    !state.rooms.some(room => Number(room.id) === Number(state.adminFilter))
+  ) {
+    state.adminFilter = 'All';
+  }
+
+  // Build room filters from the rooms currently loaded from Supabase.
+  const filterContainer = $('#admin-filters');
+  filterContainer.replaceChildren();
+
+  const addFilterButton = (label, value) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.filter = value;
+    button.textContent = label;
+    button.classList.toggle('active', state.adminFilter === value);
+    filterContainer.appendChild(button);
+  };
+
+  addFilterButton('All', 'All');
+  state.rooms.forEach(room => {
+    const label = room.name.replace(/^Confab\s*/i, '');
+    addFilterButton(label, String(room.id));
+  });
+
   const rows = state.reservations.filter(r => {
     if (r.date !== date || r.status !== 'Active') return false;
-
     if (state.adminFilter === 'All') return true;
-
-    const roomName = roomById(r.roomId)?.name || '';
-
-    // Match shortened filter labels with full room names.
-    return roomName.toLowerCase().endsWith(
-      state.adminFilter.toLowerCase()
-    );
+    return Number(r.roomId) === Number(state.adminFilter);
   });
 
   $('#admin-reservations').innerHTML = rows.length
     ? rows.map(r => `
         <div class="admin-row">
           <div>
-            <strong>${timeLabel(r.start)} · ${roomById(r.roomId)?.name}</strong>
+            <strong>${timeLabel(r.start)} · ${roomById(r.roomId)?.name || 'Unknown Room'}</strong>
             <br>${r.name} · ${r.studentId}
             <br>Attendees: ${r.attendees}
           </div>
@@ -160,7 +180,7 @@ document.addEventListener('click',e=>{
  const res=e.target.closest('[data-reservation]');if(res){state.selectedReservation=Number(res.dataset.reservation);go(8);return}
  const admin=e.target.closest('[data-admin-res]');if(admin){state.selectedReservation=Number(admin.dataset.adminRes);go(12);return}
  const tab=e.target.closest('[data-res-tab]');if(tab){state.activeResTab=tab.dataset.resTab;$$('[data-res-tab]').forEach(x=>x.classList.toggle('active',x===tab));renderMyReservations();return}
- const filter=e.target.closest('[data-filter]');if(filter){state.adminFilter=filter.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===filter));renderAdminReservations();return}
+ const filter=e.target.closest('#admin-filters [data-filter]');if(filter){state.adminFilter=filter.dataset.filter;renderAdminReservations();return}
  const edit=e.target.closest('[data-edit-room]');if(edit){state.editingRoom=Number(edit.dataset.editRoom);go(14);return}
  const remove=e.target.closest('[data-remove-block]');if(remove){window.ConfabDataService.removeBlock(Number(remove.dataset.removeBlock)).then(async result=>{if(result.error){toast(result.error);return;}await window.ConfabDataService.loadPublic(state);renderBlocks();toast('Block removed.');});return}
 });

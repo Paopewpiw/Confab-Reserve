@@ -13,6 +13,27 @@
         }
 
         const messaging = window.FirebasexMessaging;
+        // Create Android notification channel with default sound.
+        const notificationChannel = {
+          id: "confab_reserve_notifications",
+          name: "Confab Reserve Notifications",
+          description: "Reservation updates and reminders",
+          sound: "default",
+          vibration: true,
+          importance: 4,
+          badge: true,
+          visibility: 1
+};
+
+        messaging.createChannel(
+             notificationChannel,
+             function () {
+                console.log("[Firebase] Notification channel created:", notificationChannel.id);
+         },
+            function (error) {
+        console.error("[Firebase] Notification channel creation failed:", error);
+       }
+);
 
         // Watch for login, logout, and restored sessions.
         if (window.ConfabAuthService) {
